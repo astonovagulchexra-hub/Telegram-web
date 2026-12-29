@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Uchqun messenjer</title>
+<meta name="claude:search" content="Uzbek-language messenger demo. Pick or create a chat, send messages, search chats and get automatic sample replies. Two-pane chat layout that works on phones.">
+<style>
+:root{color-scheme:light;--bg:#fff;--side:#f3f1f8;--chat:#e9e5f3;--text:#201a33;--mut:#706987;--acc:#5b3fc4;--on:#fff;--in:#fff;--line:#ddd8ea;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1b1728;--side:#171322;--chat:#100d19;--text:#eeeaf8;--mut:#a39cbb;--acc:#8b6ff0;--on:#fff;--in:#262037;--line:#2f2945}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1b1728;--side:#171322;--chat:#100d19;--text:#eeeaf8;--mut:#a39cbb;--acc:#8b6ff0;--on:#fff;--in:#262037;--line:#2f2945}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;overflow:hidden}
+aside{width:320px;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column}
+main{flex:1;display:flex;flex-direction:column;background:var(--chat);min-width:0}
+header,form{display:flex;gap:8px;align-items:center;padding:10px;background:var(--bg);border-bottom:1px solid var(--line)}
+input{flex:1;min-width:0;font:inherit;color:var(--text);background:var(--side);border:1px solid var(--line);border-radius:20px;padding:9px 14px}
+button{font:inherit;cursor:pointer;border:0;border-radius:20px;background:var(--acc);color:var(--on);padding:9px 14px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#list{overflow:auto;flex:1}
+.row{display:flex;gap:10px;width:100%;text-align:left;background:none;color:var(--text);border-radius:0;align-items:center}
+.row.on{background:var(--acc);color:var(--on)}
+.av{width:42px;height:42px;border-radius:14px;background:var(--acc);color:var(--on);display:grid;place-items:center;font-weight:700;flex:none;border:1px solid var(--on)}
+.info{min-width:0;flex:1}
+.info div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info small{opacity:.75}
+#msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:6px}
+.m{max-width:75%;padding:8px 12px;border-radius:16px;background:var(--in);align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}
+.m.me{align-self:flex-end;background:var(--acc);color:var(--on)}
+.m small{font-size:11px;opacity:.7;margin-left:8px}
+form{border:0;border-top:1px solid var(--line)}
+#back{display:none}
+@media(max-width:640px){aside{width:100%}main{display:none}body.open aside{display:none}body.open main{display:flex}#back{display:block}}
+#tools{display:flex;gap:4px;flex-wrap:wrap}
+.s{background:var(--side);color:var(--text);padding:6px 10px;border:1px solid var(--line)}
+#pin,#rep,#pan{padding:6px 12px;background:var(--bg);border-bottom:1px solid var(--line);cursor:pointer}
+#pan{display:flex;flex-wrap:wrap;gap:4px}#pan button{background:none;font-size:24px;padding:4px}
+[hidden]{display:none!important}
+.m.st{background:none;font-size:56px;color:var(--text)}
+.m img{display:block;max-width:100%;border-radius:8px}
+.m .a{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}.m .a button{font-size:12px;padding:2px 8px;background:var(--side);color:var(--text)}
+.q{font-size:13px;opacity:.75;border-left:3px solid currentColor;padding-left:6px}
+select{font:inherit;background:var(--side);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:8px}
+aside form{flex-wrap:wrap}
+.av img{width:100%;height:100%;border-radius:inherit;object-fit:cover}#find,#fw{margin:6px 10px;flex:none}#fw{display:flex;gap:4px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<aside>
+<header><input id="q" placeholder="Qidirish" aria-label="Qidirish"><button class="s" id="th" aria-label="Tungi rejim">🌓</button><input type="color" id="bg" aria-label="Chat foni" style="flex:none;width:36px;padding:0"></header>
+<form id="nf"><input id="nn" placeholder="Ism yoki nom" aria-label="Ism yoki nom"><select id="ty" aria-label="Turi"><option value="contact">Kontakt</option><option value="group">Guruh</option><option value="channel">Kanal</option></select><button>Qoʻshish</button></form>
+<div id="list"></div>
+<header><button type="button" class="s" id="av" aria-label="Profil rasmi">📷</button><input type="file" id="avf" accept="image/*" hidden><input id="me" placeholder="Ismingiz" aria-label="Ismingiz"><input id="bio" placeholder="Oʻzingiz haqida" aria-label="Oʻzingiz haqida"></header>
+</aside>
+<main>
+<header><button id="back">Orqaga</button><div class="info"><div id="title">Chat tanlang</div><small id="status">Yuklanmoqda…</small></div><button class="s" id="sb" aria-label="Chatdan qidirish">🔍</button><button class="s" id="del" hidden>Oʻchirish</button></header>
+<input id="find" placeholder="Chatdan qidirish" aria-label="Chatdan qidirish" hidden><div id="pin" hidden></div><div id="fw" hidden></div>
+<div id="msgs"></div>
+<div id="rep" hidden></div>
+<div id="pan" hidden></div>
+<form id="f"><button type="button" class="s" id="em" aria-label="Emoji va stiker">😊</button><button type="button" class="s" id="pl" aria-label="Soʻrovnoma">📊</button><button type="button" class="s" id="ph" aria-label="Rasm">🖼️</button><input type="file" id="file" accept="image/*" hidden><input id="t" placeholder="Xabar yozing" aria-label="Xabar" autocomplete="off"><button>Yuborish</button></form>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
+const AI={id:'ai',n:'AI yordamchi',type:'ai'};
+let db,ai,uid,shared=[],contacts=[],cur=null,msgs=[],aiMsgs=[],unsub,reply=null,edit=null,myName='',busy=false,people={},seen={};
+try{seen=JSON.parse(store('seen'))||{}}catch(e){}
+const pic=v=>typeof v==='string'&&v.startsWith('data:image/');
+const all=()=>[AI,...shared,...contacts];
+const fail=()=>{$('status').textContent='Saqlanmadi. Ruxsat yoki internetni tekshiring.'};
+const msgRef=id=>cur.type==='contact'?db.doc('data/users/'+uid+'/c_'+cur.id+'_'+id):db.doc('chats/'+cur.id+'/msgs/'+id);
+function list(){
+ const q=$('q').value.toLowerCase();
+ $('list').replaceChildren(...all().filter(c=>c.n.toLowerCase().includes(q)).map(c=>{
+  const b=el('button','row'+(cur?.id===c.id?' on':'')),d=el('div','info');
+  const un=(c.count||0)-(seen[c.id]||0);
+  d.append(el('div','',c.n+(un>0&&cur?.id!==c.id?' ('+un+' yangi)':'')),el('small','',c.last||{ai:'Savol bering',group:'Guruh',channel:'Kanal',contact:'Kontakt (shaxsiy qaydlar)'}[c.type]));
+  b.append(el('span','av',c.n[0].toUpperCase()),d);b.onclick=()=>open(c);return b;
+ }));
+}
+function open(c){
+ cur=c;msgs=[];$('find').value='';$('find').hidden=$('fw').hidden=true;reply=edit=null;$('t').value='';unsub?.();unsub=null;
+ document.body.classList.add('open');
+ if(c.type!=='ai'&&db){
+  const col=c.type==='contact'?db.collection('data/users/'+uid):db.collection('chats/'+c.id+'/msgs');
+  unsub=col.onSnapshot(s=>{if(cur!==c)return;msgs=s.docs.filter(d=>c.type!=='contact'||d.id.startsWith('c_'+c.id+'_')).map(d=>({...d.data(),id:c.type==='contact'?d.id.split('_')[2]:d.id})).sort((a,b)=>a.ts-b.ts);draw()},fail);
+ }
+ list();draw();
+}
+const readonly=()=>cur.type==='channel'&&cur.by!==uid;
+function draw(){
+ if(!cur)return;
+ const c=cur,ms=c.type==='ai'?aiMsgs:msgs;
+ const fq=$('find').value.toLowerCase();
+ if(c.count&&seen[c.id]!==c.count){seen[c.id]=c.count;store('seen',JSON.stringify(seen));list()}
+ $('title').textContent=c.n;
+ $('status').textContent={ai:'AI javob beradi',group:'Umumiy guruh',channel:'Kanal: faqat egasi yozadi',contact:'Faqat sizga koʻrinadi, kontaktga yuborilmaydi'}[c.type];
+ $('f').hidden=readonly();$('em').hidden=$('ph').hidden=$('pl').hidden=c.type==='ai';
+ $('del').hidden=c.type==='ai'||(c.type!=='contact'&&c.by!==uid);$('del').textContent='Oʻchirish';
+ const p=ms.find(m=>m.id===c.pin);$('pin').hidden=!p;$('pin').textContent=p?'📌 '+(p.t||'Rasm'):'';
+ $('rep').hidden=!reply&&!edit;$('rep').textContent=(edit?'Tahrirlash: '+edit.t:'Javob: '+(reply?.t||'Rasm'))+'  ✕';
+ const box=$('msgs'),bottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+ box.replaceChildren(...ms.filter(m=>!fq||((m.t||'')+(m.poll?.q||'')).toLowerCase().includes(fq)).map(m=>{
+  const mine=m.by===uid&&c.type!=='ai'||m.me,d=el('div','m'+(mine?' me':'')+(m.st?' st':''));
+  if(!mine&&m.name){const p=people[m.by],h=el('small','',p?.name||m.name);if(pic(p?.img)){const i=el('img','');i.src=p.img;i.alt='';i.width=i.height=20;h.prepend(i)}if(p?.bio)h.title=p.bio;d.append(h)}
+  const r=ms.find(x=>x.id===m.re);if(r)d.append(el('div','q',r.t||'Rasm'));
+  if(typeof m.img==='string'&&m.img.startsWith('data:image/')){const i=el('img','');i.src=m.img;i.alt='Yuborilgan rasm';d.append(i)}
+  d.append(el('div','',m.t));
+  if(m.poll){d.append(el('div','',m.poll.q));const v=Object.values(m.v||{});m.poll.o.forEach((o,i)=>{const b=el('button','s',(m.v?.[uid]===i?'✓ ':'')+o+' · '+v.filter(x=>x===i).length);b.onclick=e=>{e.stopPropagation();msgRef(m.id).update({v:{...m.v,[uid]:i}}).catch(fail)};d.append(b)})}
+  const rc={};Object.values(m.r||{}).forEach(x=>rc[x]=(rc[x]||0)+1);
+  if(Object.keys(rc).length)d.append(el('div','',Object.entries(rc).map(([k,n])=>k+' '+n).join('  ')));
+  if(c.type!=='ai'){
+   d.append(el('small','',new Date(m.ts).toLocaleTimeString('uz',{hour:'2-digit',minute:'2-digit',hour12:false})+(m.ed?' (tahrirlangan)':'')));
+   const a=el('div','a');a.hidden=true;
+   const btn=(n,f)=>{const b=el('button','',n);b.onclick=e=>{e.stopPropagation();f()};a.append(b)};
+   ['👍','❤️'].forEach(x=>btn(x,()=>{const r={...m.r};if(r[uid]===x)delete r[uid];else r[uid]=x;msgRef(m.id).update({r}).catch(fail)}));
+   if(!m.poll)btn('Uzatish',()=>forward(m));
+   if(!readonly())btn('Javob',()=>{reply=m;edit=null;draw()});
+   if(mine&&!m.st&&!m.img&&!m.poll)btn('Tahrirlash',()=>{edit=m;reply=null;$('t').value=m.t;draw()});
+   if(mine)btn('Oʻchirish',()=>msgRef(m.id).delete().catch(fail));
+   if(c.type!=='contact'&&!readonly())btn('Qadash',()=>{c.pin=c.pin===m.id?null:m.id;db.doc('chats/'+c.id).update({pin:c.pin}).then(draw,fail)});
+   d.append(a);d.onclick=()=>a.hidden=!a.hidden;
+  }
+  return d;
+ }));
+ if(bottom)box.scrollTop=1e9;
+}
+function send(extra){
+ if(!cur||!db||readonly())return;
+ const id=rid();
+ msgRef(id).set({t:'',by:uid,name:myName||'Foydalanuvchi',ts:Date.now(),re:reply?.id||null,...extra}).catch(fail);
+ touch(cur,extra);
+ reply=null;draw();$('msgs').scrollTop=1e9;
+}
+function touch(c,x){
+ if(c.type==='contact')return;
+ db.doc('chats/'+c.id).update({last:(x.t||x.poll?.q||x.img&&'Rasm'||'Stiker').slice(0,60),count:(c.count||0)+1}).catch(fail);
+}
+function forward(m){
+ const f=$('fw');f.hidden=false;
+ const targets=[...shared.filter(c=>c.type!=='channel'||c.by===uid),...contacts];
+ f.replaceChildren(el('span','','Qayerga?'),...targets.map(c=>{const b=el('button','s',c.n);b.onclick=()=>{
+  const x={t:m.t||'',...(m.img&&{img:m.img}),...(m.st&&{st:true})},id=rid();
+  const path=c.type==='contact'?'data/users/'+uid+'/c_'+c.id+'_'+id:'chats/'+c.id+'/msgs/'+id;
+  db.doc(path).set({...x,by:uid,name:myName||'Foydalanuvchi',ts:Date.now()}).then(()=>touch(c,x),fail);f.hidden=true};return b}));
+ const no=el('button','s','✕');no.onclick=()=>f.hidden=true;f.append(no);
+}
+function avatar(){const p=people[uid];if(!p)return;$('me').value=myName=p.name||'';$('bio').value=p.bio||'';if(pic(p.img)){const i=el('img','');i.src=p.img;i.alt='Profil';i.width=i.height=22;$('av').replaceChildren(i)}}
+function profile(extra){
+ if(!db)return;myName=$('me').value.trim();store('me',myName);
+ db.doc('profiles/'+uid).set({...people[uid],name:myName,bio:$('bio').value.trim(),...extra}).catch(fail);
+}
+async function shrink(f,max){const b=await createImageBitmap(f),k=Math.min(1,max/Math.max(b.width,b.height)),c=el('canvas','');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}
+$('av').onclick=()=>$('avf').click();
+$('avf').onchange=async()=>{const f=$('avf').files[0];$('avf').value='';if(f)try{profile({img:await shrink(f,96)})}catch(e){$('status').textContent='Bu rasmni ochib boʻlmadi.'}};
+$('bio').onchange=()=>profile();
+$('sb').onclick=()=>{$('find').hidden=!$('find').hidden;$('find').value='';$('find').focus();draw()};
+$('find').oninput=draw;
+$('pl').onclick=()=>{
+ const p=$('t').value.split('?'),q=p[0].trim(),o=(p[1]||'').split(',').map(x=>x.trim()).filter(Boolean);
+ if(!q||o.length<2){$('status').textContent='Avval yozing: Savol? variant1, variant2 — keyin 📊 bosing';return}
+ send({poll:{q:q+'?',o}});$('t').value='';
+};
+async function ask(t){
+ if(!ai||busy)return;busy=true;
+ aiMsgs.push({t,me:true});const a={t:'Oʻylayapman…'};aiMsgs.push(a);draw();
+ try{
+  const h=aiMsgs.slice(-9,-1).map(m=>({role:m.me?'user':'assistant',content:m.t}));
+  while(h[0].role!=='user')h.shift();
+  h[0]={role:'user',content:'Sen messenjerdagi yordamchisan. Oʻzbek tilida qisqa javob ber.\n\n'+h[0].content};
+  a.t=(await ai(h,{cache:false,onText:x=>{a.t=x.text;draw()}})).text;
+ }catch(e){a.t='Javob olinmadi. Birozdan keyin qayta urinib koʻring.'}
+ busy=false;draw();$('msgs').scrollTop=1e9;
+}
+$('f').onsubmit=e=>{
+ e.preventDefault();const t=$('t').value.trim();if(!t||!cur)return;
+ if(cur.type==='ai'){if(busy)return;$('t').value='';ask(t);return}
+ if(!db)return;
+ $('t').value='';
+ if(edit){msgRef(edit.id).update({t,ed:true}).catch(fail);edit=null;draw()}else send({t});
+};
+$('nf').onsubmit=async e=>{
+ e.preventDefault();const n=$('nn').value.trim(),type=$('ty').value;if(!n)return;
+ if(!db){fail();return}
+ const id=rid(),c={n,type,by:uid,ts:Date.now()};
+ try{await db.doc(type==='contact'?'data/users/'+uid+'/k'+id:'chats/'+id).set(c);$('nn').value=''}catch(x){fail()}
+};
+$('del').onclick=()=>{
+ if($('del').textContent==='Oʻchirish'){$('del').textContent='Aniqmi?';return}
+ db.doc(cur.type==='contact'?'data/users/'+uid+'/k'+cur.id:'chats/'+cur.id).delete().then(()=>{unsub?.();cur=null;$('msgs').replaceChildren();$('title').textContent='Chat tanlang';$('del').hidden=true;document.body.classList.remove('open');list()},fail);
+};
+['😀','😂','😍','👍','🙏','🔥','🎉','❤️'].forEach(x=>{const b=el('button','',x);b.onclick=()=>$('t').value+=x;$('pan').append(b)});
+['🦊','🐼','🚀','🌹','☕'].forEach(x=>{const b=el('button','','➤'+x);b.title='Stiker yuborish';b.onclick=()=>{send({t:x,st:true});$('pan').hidden=true};$('pan').append(b)});
+$('em').onclick=()=>$('pan').hidden=!$('pan').hidden;
+$('ph').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+ const f=$('file').files[0];$('file').value='';if(!f)return;
+ try{send({img:await shrink(f,480)})}catch(e){$('status').textContent='Bu rasmni ochib boʻlmadi.'}
+};
+$('rep').onclick=()=>{if(edit)$('t').value='';reply=edit=null;draw()};
+$('q').oninput=list;
+$('back').onclick=()=>document.body.classList.remove('open');
+const theme=v=>{if(v)document.documentElement.dataset.theme=v};
+theme(store('th'));
+$('th').onclick=()=>{const d=document.documentElement.dataset.theme,dark=d?d==='dark':matchMedia('(prefers-color-scheme:dark)').matches;theme(dark?'light':'dark');store('th',dark?'light':'dark')};
+const paint=v=>{if(v){$('msgs').style.background=v+'55';$('bg').value=v}};
+paint(store('bg'));$('bg').oninput=()=>{paint($('bg').value);store('bg',$('bg').value)};
+myName=$('me').value=store('me')||'';
+$('me').onchange=()=>{myName=$('me').value.trim();store('me',myName);profile()};
+list();
+(async()=>{
+ if(!window.claude){$('status').textContent='Chatlar uchun sahifaga kiring.';return}
+ ai=await claude.use('sample');
+ const d=await claude.use('db'),u=await claude.use('user');
+ if(!d||!u){$('status').textContent='Chatlar uchun tizimga kiring.';return}
+ uid=await u.id();db=d;$('status').textContent='Tayyor';
+ db.collection('profiles').onSnapshot(s=>{const first=!people[uid];s.docs.forEach(x=>people[x.id]=x.data());if(first)avatar();draw()},fail);
+ db.collection('chats').onSnapshot(s=>{shared=s.docs.map(x=>({...x.data(),id:x.id}));refresh()},fail);
+ db.collection('data/users/'+uid).onSnapshot(s=>{contacts=s.docs.filter(x=>x.id[0]==='k').map(x=>({...x.data(),id:x.id.slice(1)}));refresh()},fail);
+})();
+function refresh(){if(cur&&cur.type!=='ai'){const n=all().find(c=>c.id===cur.id);if(n)Object.assign(cur,n)}list();draw()}
+</script>
+</body>
+</html>
